@@ -1,0 +1,88 @@
+والآن كذلك ايضا بالنسبة للتابع:
+
+public function distributeItem(
+        Item $item,
+        int $quantity,
+        int $storageRoomId,
+        ?int $storageShelfId = null,
+        ?int $storageLocationId = null,
+        int $purchaseInvoiceId
+    ): ItemStorageAllocation {
+        $purchaseInvoice = PurchaseInvoice::with('items')->findOrFail($purchaseInvoiceId);
+
+        $invoiceItem = $purchaseInvoice->items()->where('items.id', $item->id)->first();
+
+        if (! $invoiceItem) {
+            throw new \Exception("This item does not exist in the specified purchase invoice.");
+        }
+
+        $availableToAllocate = $this->getRemainingQtyForItemInInvoice($item, $purchaseInvoiceId);
+
+        if ($quantity > $availableToAllocate) {
+            throw new \Exception("الكمية المطلوبة لتوزيع الصنف ({$item->name}) أكبر من الكمية المتبقية للتوزيع حيث أن الكمية المتبقية ({$availableToAllocate}).");
+        }
+
+        // تحقق من المواقع
+        $storageRoom = StorageRoom::findOrFail($storageRoomId);
+
+        if ($storageShelfId) {
+            $storageShelf = StorageShelf::findOrFail($storageShelfId);
+        }
+
+        if ($storageLocationId) {
+            $storageLocation = StorageLocation::findOrFail($storageLocationId);
+        }
+        return ItemStorageAllocation::create([
+            'item_id' => $item->id,
+            'purchase_invoice_id' => $purchaseInvoiceId,
+            'storage_room_id' =>  $storageRoom->id,
+            'storage_shelf_id' => $storageShelfId ?? null,
+            'storage_location_id' => $storageLocationId ?? null,
+            'quantity' => $quantity,
+        ]);
+    }
+
+حيث أن:
+
+class ItemStorageAllocation extends Model
+{
+    use HasFactory;
+
+    /**
+     * The attributes that are mass assignable.
+     */
+    protected $fillable = [
+        'item_id',
+        'storage_room_id',
+        'storage_shelf_id',
+        'storage_location_id',
+        'quantity',
+        'purchase_invoice_id'
+    ];
+
+
+    public function room()
+    {
+        return $this->belongsTo(StorageRoom::class, 'storage_room_id');
+    }
+
+
+    public function shelf()
+    {
+        return $this->belongsTo(StorageShelf::class, 'storage_shelf_id');
+    }
+
+
+    public function location()
+    {
+        return $this->belongsTo(StorageLocation::class, 'storage_location_id');
+    }
+
+
+    public function item()
+    {
+        return $this->belongsTo(Item::class);
+    }
+
+مع:
+

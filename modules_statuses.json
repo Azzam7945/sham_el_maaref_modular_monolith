@@ -1,0 +1,12 @@
+{
+    "Authentication": true,
+    "Users": true,
+    "Academics": true,
+    "Examinations": true,
+    "Finance": true,
+    "Library": true,
+    "Transport": true,
+    "Communication": true,
+    "Core": true,
+    "Warehouse": true
+}
